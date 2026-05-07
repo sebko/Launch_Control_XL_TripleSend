@@ -2,6 +2,7 @@
 from __future__ import absolute_import, print_function, unicode_literals
 from _Framework.ButtonElement import OFF_VALUE, ON_VALUE
 from _Framework.ButtonElement import ButtonElement as ButtonElementBase
+from .config import DISABLE_LIGHTS
 
 
 class ButtonElement(ButtonElementBase):
@@ -18,6 +19,8 @@ class ButtonElement(ButtonElementBase):
         self._off_value = off_value
 
     def send_value(self, value, **k):
+        if DISABLE_LIGHTS:
+            return
         if value is ON_VALUE and self._on_value is not None:
             self._skin[self._on_value].draw(self)
         elif value is OFF_VALUE and self._off_value is not None:

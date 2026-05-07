@@ -37,6 +37,9 @@ class MixerComponent(MixerComponentBase):
                 lights.reset()
                 elements = [lights.get_button(index, i) for i in range(3)]
             channel_strip.send_lights.set_control_element(elements)
+            # Ensure lights are disabled when no elements
+            for light in channel_strip.send_lights:
+                light.enabled = elements is not None
 
     def set_track_select_buttons(self, buttons):
         for strip, button in zip_longest(self._channel_strips, buttons or []):

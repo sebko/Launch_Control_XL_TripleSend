@@ -14,6 +14,7 @@ from _Framework.SessionComponent import SessionComponent
 from _Framework.SliderElement import SliderElement
 from _Framework.SubjectSlot import subject_slot
 from .ButtonElement import ButtonElement
+from .config import DISABLE_LIGHTS
 from .DeviceComponent import DeviceComponent
 from .MixerComponent import MixerComponent
 from .SkinDefault import make_biled_skin, make_default_skin
@@ -22,6 +23,7 @@ NUM_TRACKS = 8
 LIVE_CHANNEL = 8
 PREFIX_TEMPLATE_SYSEX = (240, 0, 32, 41, 2, 17, 119)
 LIVE_TEMPLATE_SYSEX = PREFIX_TEMPLATE_SYSEX + (LIVE_CHANNEL, 247)
+RESET_LEDS_SYSEX = (240, 0, 32, 41, 2, 17, 120, LIVE_CHANNEL, 247)
 
 
 class LaunchControlXL(IdentifiableControlSurface):
@@ -80,18 +82,26 @@ class LaunchControlXL(IdentifiableControlSurface):
             make_button_list(chain(range(41, 45), range(57, 61)), "Track_Select_%d")])
         self._state_buttons = ButtonMatrixElement(rows=[
             make_button_list(chain(range(73, 77), range(89, 93)), "Track_State_%d")])
-        self._send_encoder_lights = ButtonMatrixElement(rows=[
-            make_button_list([13, 29, 45, 61, 77, 93, 109, 125], "Send_A_Light_%d"),
-            make_button_list([14, 30, 46, 62, 78, 94, 110, 126], "Send_B_Light_%d"),
-            make_button_list([15, 31, 47, 63, 79, 95, 111, 127], "Send_C_Light_%d")])
+        # Only create light controls if lights are enabled
+        if not DISABLE_LIGHTS:
+            self._send_encoder_lights = ButtonMatrixElement(rows=[
+                make_button_list([13, 29, 45, 61, 77, 93, 109, 125], "Send_A_Light_%d"),
+                make_button_list([14, 30, 46, 62, 78, 94, 110, 126], "Send_B_Light_%d"),
+                make_button_list([15, 31, 47, 63, 79, 95, 111, 127], "Send_C_Light_%d")])
+        else:
+            self._send_encoder_lights = None
 
     def _create_mixer(self):
         mixer = MixerComponent(NUM_TRACKS, is_enabled=True, auto_name=True)
-        mixer.layer = Layer(
-            track_select_buttons=self._select_buttons,
-            send_controls=self._send_encoders,
-            volume_controls=self._volume_faders,
-            send_lights=self._send_encoder_lights)
+        # Build layer kwargs conditionally based on lights config
+        layer_kwargs = {
+            'track_select_buttons': self._select_buttons,
+            'send_controls': self._send_encoders,
+            'volume_controls': self._volume_faders,
+        }
+        if not DISABLE_LIGHTS:
+            layer_kwargs['send_lights'] = self._send_encoder_lights
+        mixer.layer = Layer(**layer_kwargs)
         self.show_message("Controlling Sends A, B, C")
         for channel_strip in map(mixer.channel_strip, range(NUM_TRACKS)):
             channel_strip.empty_color = "Mixer.NoTrack"
@@ -138,6 +148,8 @@ class LaunchControlXL(IdentifiableControlSurface):
 
     def _send_live_template(self):
         self._send_midi(LIVE_TEMPLATE_SYSEX)
+        if DISABLE_LIGHTS:
+            self._send_midi(RESET_LEDS_SYSEX)
         self._initialize_task.restart()
 
     def handle_sysex(self, midi_bytes):
