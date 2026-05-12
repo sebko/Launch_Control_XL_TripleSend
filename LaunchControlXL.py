@@ -24,6 +24,11 @@ LIVE_CHANNEL = 8
 PREFIX_TEMPLATE_SYSEX = (240, 0, 32, 41, 2, 17, 119)
 LIVE_TEMPLATE_SYSEX = PREFIX_TEMPLATE_SYSEX + (LIVE_CHANNEL, 247)
 RESET_LEDS_SYSEX = (240, 0, 32, 41, 2, 17, 120, LIVE_CHANNEL, 247)
+ENCODER_LED_NOTES = (
+    13, 29, 45, 61, 77, 93, 109, 125,
+    14, 30, 46, 62, 78, 94, 110, 126,
+    15, 31, 47, 63, 79, 95, 111, 127,
+)
 
 
 class LaunchControlXL(IdentifiableControlSurface):
@@ -49,6 +54,14 @@ class LaunchControlXL(IdentifiableControlSurface):
             device = self._create_device()
             session.set_mixer(mixer)
             self.set_device_component(device)
+        if DISABLE_LIGHTS:
+            self._send_midi(RESET_LEDS_SYSEX)
+            self._force_encoder_leds_off()
+
+    def _force_encoder_leds_off(self):
+        note_on_status = 0x90 | LIVE_CHANNEL
+        for note in ENCODER_LED_NOTES:
+            self._send_midi((note_on_status, note, 0))
 
     def _create_controls(self):
 
@@ -150,6 +163,7 @@ class LaunchControlXL(IdentifiableControlSurface):
         self._send_midi(LIVE_TEMPLATE_SYSEX)
         if DISABLE_LIGHTS:
             self._send_midi(RESET_LEDS_SYSEX)
+            self._force_encoder_leds_off()
         self._initialize_task.restart()
 
     def handle_sysex(self, midi_bytes):

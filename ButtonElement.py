@@ -27,3 +27,8 @@ class ButtonElement(ButtonElementBase):
             self._skin[self._off_value].draw(self)
         else:
             super(ButtonElement, self).send_value(value, **k)
+
+    def send_midi(self, midi_event_bytes):
+        if DISABLE_LIGHTS:
+            return True
+        return super(ButtonElement, self).send_midi(midi_event_bytes)
